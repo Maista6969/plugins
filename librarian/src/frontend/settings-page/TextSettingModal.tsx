@@ -16,6 +16,7 @@ interface TextSettingModalProps {
   ) => React.ReactNode;
   validate?: (value: string) => boolean;
   size?: "lg";
+  renderValue?: (value: string) => React.ReactNode;
 }
 
 function defaultRenderField(placeholder: string | undefined) {
@@ -42,6 +43,7 @@ export function TextSettingModal({
   renderField,
   validate,
   size,
+  renderValue,
 }: TextSettingModalProps) {
   const intl = useIntl();
   const { ChangeButtonSetting, SettingModal } = PluginApi.components;
@@ -76,7 +78,7 @@ export function TextSettingModal({
           value={value}
           onChange={() => setShowModal(true)}
           renderValue={(v: string | undefined) =>
-            v || (
+            (v && renderValue ? renderValue(v) : v) || (
               <span className="text-muted">
                 {intl.formatMessage({ id: "librarian.common.notSet" })}
               </span>

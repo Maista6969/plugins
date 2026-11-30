@@ -26,6 +26,14 @@ const SPAN_CLASS: Record<string, string | undefined> = {
 const PluginApi = (window as any).PluginApi;
 const { Form } = PluginApi.libraries.Bootstrap;
 
+function renderHighlighted(pattern: string) {
+  return highlightPattern(pattern).map((span: any, i: number) => (
+    <span key={i} className={SPAN_CLASS[span.kind]}>
+      {span.text}
+    </span>
+  ));
+}
+
 interface PatternModalFieldProps {
   value: string | undefined;
   setValue: (v?: string) => void;
@@ -97,11 +105,7 @@ function PatternModalField({
             (invalid ? " is-invalid" : "")
           }
         >
-          {highlightPattern(pattern).map((span: any, i: number) => (
-            <span key={i} className={SPAN_CLASS[span.kind]}>
-              {span.text}
-            </span>
-          ))}
+          {renderHighlighted(pattern)}
         </div>
         <Form.Control
           ref={inputRef}
@@ -285,6 +289,7 @@ export function PatternInput({
       )}
       validate={validate}
       size="lg"
+      renderValue={renderHighlighted}
     />
   );
 }
