@@ -15,6 +15,7 @@ interface TextSettingModalProps {
     setValue: (v?: string) => void,
   ) => React.ReactNode;
   validate?: (value: string) => boolean;
+  size?: "lg";
 }
 
 function defaultRenderField(placeholder: string | undefined) {
@@ -40,6 +41,7 @@ export function TextSettingModal({
   placeholder,
   renderField,
   validate,
+  size,
 }: TextSettingModalProps) {
   const intl = useIntl();
   const { ChangeButtonSetting, SettingModal } = PluginApi.components;
@@ -61,7 +63,10 @@ export function TextSettingModal({
           close={onClose}
           renderField={renderField || defaultRenderField(placeholder)}
           validate={validate}
-          modalProps={{ className: "librarian-nested-setting-modal" }}
+          modalProps={{
+            className: "librarian-nested-setting-modal",
+            size: size,
+          }}
         />
       )}
       <div>

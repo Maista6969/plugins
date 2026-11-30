@@ -3,6 +3,7 @@ import { customFieldText } from "./custom-fields.js";
 import {
   scanPattern,
   splitTopLevel,
+  splitModifierChunks,
   applyListModifiers,
   applyValueModifiers,
   modifierValue,
@@ -737,6 +738,66 @@ function splitBracketSegments(pattern) {
     i = closeIndex + 1;
   }
   return segments;
+}
+
+function highlightTokens(text, literalKind, push) {
+  let at = 0;
+  scanPattern(text).forEach((token) => {
+    push(literalKind, text.slice(at, token.index));
+    at = token.index + token.raw.length;
+    const inner = token.raw.slice(1, -1);
+    const name = /^(@[^|?}]*|\w+)/.exec(inner)[0];
+    let body = inner.slice(name.length);
+    const optional = body.slice(-1) === "?";
+    if (optional) {
+      body = body.slice(0, -1);
+    }
+    const chunks = splitModifierChunks(body);
+    const head = chunks.shift();
+    const shorthand = head.charAt(0) === ":" ? 1 : 0;
+    push("punct", "{");
+    push("token", name);
+    push("punct", head.slice(0, shorthand));
+    push("value", head.slice(shorthand));
+    chunks.forEach((chunk) => {
+      const eq = chunk.indexOf("=");
+      push("punct", "|");
+      push("modifier", eq === -1 ? chunk : chunk.slice(0, eq));
+      if (eq !== -1) {
+        push("punct", "=");
+        push("value", chunk.slice(eq + 1));
+      }
+    });
+    push("punct", (optional ? "?" : "") + "}");
+  });
+  push(literalKind, text.slice(at));
+}
+
+// Splits a pattern into the spans the editor colours. It takes the same steps as renderTemplate,
+// brackets first and tokens within each so the colours cannot disagree with what is rendered,
+// and the spans always join back into the pattern
+export function highlightPattern(pattern) {
+  const spans = [];
+  function push(kind, part) {
+    if (part) {
+      spans.push({ kind: kind, text: part });
+    }
+  }
+  splitBracketSegments(pattern || "").forEach((segment) => {
+    if (segment.type !== "bracket") {
+      highlightTokens(segment.text, "text", push);
+      return;
+    }
+    push("punct", "<");
+    splitTopLevel(segment.text, "|").forEach((alternative, i) => {
+      if (i > 0) {
+        push("punct", "|");
+      }
+      highlightTokens(alternative, "group", push);
+    });
+    push("punct", ">");
+  });
+  return spans;
 }
 
 function renderParts(parts, tokens) {

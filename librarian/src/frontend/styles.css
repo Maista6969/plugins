@@ -185,8 +185,59 @@
 
 .librarian-pattern-textarea {
   font-family: monospace;
-  resize: vertical;
   min-height: 4.5rem;
+}
+
+/* A textarea cannot colour its own text, so it is stacked over a coloured copy
+   and paints none itself. The copy is an ordinary block, which also makes it
+   the thing that sets the height: the editor grows with the pattern instead of
+   scrolling. Both carry the same classes so that they wrap at the same points */
+.librarian-pattern-editor {
+  display: grid;
+}
+
+.librarian-pattern-editor > * {
+  grid-area: 1 / 1;
+}
+
+.librarian-pattern-editor .librarian-pattern-highlight {
+  height: auto;
+  /* the textarea on top already shows the invalid icon, in a different spot */
+  background-image: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.librarian-pattern-token {
+  color: color-mix(in srgb, var(--cyan, #17a2b8), white 20%);
+}
+
+.librarian-pattern-modifier {
+  color: color-mix(in srgb, var(--purple, #6f42c1), white 35%);
+}
+
+.librarian-pattern-value {
+  color: color-mix(in srgb, var(--green, #28a745), white 20%);
+}
+
+.librarian-pattern-group {
+  color: color-mix(in srgb, var(--yellow, #ffc107), white 10%);
+}
+
+.librarian-pattern-editor textarea.librarian-pattern-textarea {
+  height: 100%;
+  resize: none;
+  overflow: hidden;
+  /* the copy beneath already carries the field colour. !important because
+     several community themes force one onto every .form-control, which would
+     paint over the coloured copy */
+  background-color: transparent !important;
+  /* not color: the caret takes its colour from that */
+  -webkit-text-fill-color: transparent;
+}
+
+.librarian-pattern-editor textarea::placeholder {
+  -webkit-text-fill-color: currentcolor;
 }
 
 /* Stash's .setting is built for a fixed-size control (a toggle, a button) as
@@ -458,10 +509,10 @@
    bottom instead, where it covers the page rather than the modal's input.
    Note the mismatch in what "rem" means across these two rules: a media query
    resolves rem against the initial 16px, while the width above resolves it
-   against Stash's 14px root, so 39rem of panel is 546px but 75rem of query is
-   1200px. That is roughly 500px of modal plus the panel plus margins, which is
-   the point at which the two stop fitting abreast. */
-@media (max-width: 74.99rem) {
+   against Stash's 14px root, so 39rem of panel is 546px but 93.75rem of query
+   is 1500px. That is the 800px of a large modal plus the panel plus margins,
+   which is the point at which the two stop fitting abreast. */
+@media (max-width: 93.74rem) {
   .librarian-reference {
     top: auto;
     right: 0;

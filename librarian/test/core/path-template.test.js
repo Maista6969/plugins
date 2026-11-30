@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildTokens,
+  highlightPattern,
   renderTemplate,
   renderPath,
   sanitizeSegment,
@@ -1886,4 +1887,58 @@ test("limit= after a regex counts only the items the regex left", () => {
 test("a regex that empties every item renders the list empty, which <...> collapses", () => {
   const view = sceneView({ tagNames: ["JAV"] });
   assert.equal(render("{title}< [{tags|regex=/^JAV$//}]>", view), "My Title");
+});
+
+test("highlight spans join back into the pattern and label each part", () => {
+  [
+    "",
+    "plain text",
+    "{studio}/{title?} - {performers:2}",
+    "{performers|gender=female|limit=2|uppercase?}",
+    "{title|regex=/(a|b){2}\\/?/$1/} [{@Release Group|from=studio}]",
+    "{unterminated {foo bar} {@} {title|} {title|regex=/a/",
+    "{studio}<.{date}>< [{performers|limit=2}]|no one> a < b",
+  ].forEach((pattern) => {
+    const joined = highlightPattern(pattern)
+      .map((span) => span.text)
+      .join("");
+    assert.equal(joined, pattern);
+  });
+  assert.deepEqual(
+    highlightPattern("a {performers|limit=2|regex=/x|y/z/?}").map((span) => {
+      return span.kind + ":" + span.text;
+    }),
+    [
+      "text:a ",
+      "punct:{",
+      "token:performers",
+      "punct:|",
+      "modifier:limit",
+      "punct:=",
+      "value:2",
+      "punct:|",
+      "modifier:regex",
+      "punct:=",
+      "value:/x|y/z/",
+      "punct:?}",
+    ],
+  );
+  assert.deepEqual(
+    highlightPattern("x<_{title|compact}|none>").map((span) => {
+      return span.kind + ":" + span.text;
+    }),
+    [
+      "text:x",
+      "punct:<",
+      "group:_",
+      "punct:{",
+      "token:title",
+      "punct:|",
+      "modifier:compact",
+      "punct:}",
+      "punct:|",
+      "group:none",
+      "punct:>",
+    ],
+  );
 });

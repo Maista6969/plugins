@@ -1,6 +1,9 @@
 import React, { useRef, useState } from "react";
 import { useIntl, IntlShape } from "react-intl";
-import { findPatternProblems } from "../../core/path-template.js";
+import {
+  findPatternProblems,
+  highlightPattern,
+} from "../../core/path-template.js";
 import {
   describePatternProblem,
   PatternProblem,
@@ -12,6 +15,13 @@ import { TextSettingModal } from "./TextSettingModal.js";
 import { PatternReference } from "./PatternReference.js";
 import { describeTokens } from "../../core/token-docs.js";
 import { blankPatternToCurrent } from "../../core/config-schema.js";
+
+const SPAN_CLASS: Record<string, string | undefined> = {
+  token: "librarian-pattern-token",
+  modifier: "librarian-pattern-modifier",
+  value: "librarian-pattern-value",
+  group: "librarian-pattern-group",
+};
 
 const PluginApi = (window as any).PluginApi;
 const { Form } = PluginApi.libraries.Bootstrap;
@@ -54,6 +64,7 @@ function PatternModalField({
   );
   const blockingCount = problems.filter((p) => p.blocking).length;
   const unsafeBasename = !!validate && !validate(pattern);
+  const invalid = blockingCount > 0 || unsafeBasename;
 
   function insertToken(tokenText: string) {
     const input = inputRef.current;
@@ -78,26 +89,46 @@ function PatternModalField({
 
   return (
     <div className="librarian-pattern-input-wrapper">
-      <Form.Control
-        ref={inputRef}
-        as="textarea"
-        rows={3}
-        autoFocus
-        className="input-control librarian-pattern-textarea"
-        isInvalid={blockingCount > 0 || unsafeBasename}
-        value={pattern}
-        // A pattern is one logical line that wraps for readability, not a
-        // multi-line value: Enter must not plant a literal newline in a
-        // folder/filename, so it's stripped here and blocked on keydown too
-        // (a paste only goes through onChange, Enter only through keydown)
-        onChange={(e: any) => setValue(e.target.value.replace(/[\r\n]+/g, ""))}
-        onKeyDown={(e: any) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
+      <div className="librarian-pattern-editor">
+        <div
+          aria-hidden
+          className={
+            "form-control input-control librarian-pattern-textarea librarian-pattern-highlight" +
+            (invalid ? " is-invalid" : "")
           }
-        }}
-        placeholder="{studio_parent}/{studio}/{studio} - {date} - {title}"
-      />
+        >
+          {highlightPattern(pattern).map((span: any, i: number) => (
+            <span key={i} className={SPAN_CLASS[span.kind]}>
+              {span.text}
+            </span>
+          ))}
+        </div>
+        <Form.Control
+          ref={inputRef}
+          as="textarea"
+          rows={1}
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
+          autoFocus
+          className="input-control librarian-pattern-textarea"
+          isInvalid={invalid}
+          value={pattern}
+          // A pattern is one logical line that wraps for readability, not a
+          // multi-line value: Enter must not plant a literal newline in a
+          // folder/filename, so it's stripped here and blocked on keydown too
+          // (a paste only goes through onChange, Enter only through keydown)
+          onChange={(e: any) =>
+            setValue(e.target.value.replace(/[\r\n]+/g, ""))
+          }
+          onKeyDown={(e: any) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+            }
+          }}
+          placeholder="{studio_parent}/{studio}/{studio} - {date} - {title}"
+        />
+      </div>
       {problems.map((problem, i) => (
         <div
           key={i}
@@ -253,6 +284,7 @@ export function PatternInput({
         />
       )}
       validate={validate}
+      size="lg"
     />
   );
 }
